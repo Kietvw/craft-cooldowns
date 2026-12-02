@@ -53,6 +53,10 @@ local ITEMS = {
 
 local db, char
 local inCombat = false  -- every scan and reminder waits for the end of combat
+local function inBattleground()
+    local inInstance, instanceType = IsInInstance()
+    return inInstance and instanceType == "pvp"
+end
 
 -- ---------------------------------------------------------------------------------------------
 -- API wrappers, resolved once
@@ -139,6 +143,7 @@ end
 
 -- Stores a tracked spell's cooldown, if it has one; `list` also lists it as Ready when it has none.
 local function readSpell(id, list)
+  if inBattleground() then return end
   local s, d = spellCooldown(id)
   local running = d and d >= MIN_CD
   if running or list then
@@ -150,7 +155,7 @@ end
 -- been seen to cast (a cooldown started before the addon was installed); the always-listed ones it knows
 -- are listed as Ready too.
 local function scanSpells()
-  if not char or inCombat then return end  -- leaving combat scans again
+  if not char or inCombat or inBattleground() then return end
   for id, info in pairs(SPELLS) do
     readSpell(id, info.always and knowsSpell and knowsSpell(id))
   end
@@ -173,7 +178,7 @@ end
 -- its spell ID. GetRecipeCooldown returns the seconds left, or nil when there is no cooldown.
 local TS = C_TradeSkillUI
 local function scanTradeSkill()
-  if not (char and TS and TS.GetRecipeCooldown) or inCombat then return end
+  if not (char and TS and TS.GetRecipeCooldown) or inCombat or inBattleground() then return end
   for id, info in pairs(SPELLS) do
     local recipe = TS.GetRecipeInfo(id)
     if recipe and recipe.learned then
