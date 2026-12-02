@@ -61,24 +61,45 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- API wrappers, resolved once
 
+-- Secret values (Forever's restricted API): in combat, instances and battlegrounds the client can return
+-- cooldown numbers an addon may not compare or do arithmetic on; doing so throws. Treat them as unknown.
+local issecret = issecretvalue or function() return false end
+local function plain(v)
+  if v == nil or issecret(v) then return nil end
+  return v
+end
+
 local spellName = (C_Spell and C_Spell.GetSpellName) or function(id) return (GetSpellInfo(id)) end
 local spellIcon = (C_Spell and C_Spell.GetSpellTexture) or GetSpellTexture
-local itemCooldown = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
 local itemIcon = (C_Item and C_Item.GetItemIconByID) or GetItemIcon
 local itemCount = (C_Item and C_Item.GetItemCount) or GetItemCount
 local itemName = (C_Item and C_Item.GetItemNameByID) or function(id) return (GetItemInfo(id)) end
 -- IsPlayerSpell is only a deprecation shim on Forever (gone when loadDeprecationFallbacks is off)
 local knowsSpell = (C_SpellBook and C_SpellBook.IsSpellKnown) or IsPlayerSpell
 
+-- Both cooldown readers return start, duration as plain numbers, or nothing when the values are secret.
 local spellCooldown
 if GetSpellCooldown then
-  spellCooldown = GetSpellCooldown
+  spellCooldown = function(id)
+    local s, d = GetSpellCooldown(id)
+    s, d = plain(s), plain(d)
+    if s and d then return s, d end
+  end
 else
   local get = C_Spell.GetSpellCooldown
   spellCooldown = function(id)
     local info = get(id)
-    if info then return info.startTime, info.duration end
+    if not info then return end
+    local s, d = plain(info.startTime), plain(info.duration)
+    if s and d then return s, d end
   end
+end
+
+local getItemCooldown = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+local function itemCooldown(id)
+  local s, d = getItemCooldown(id)
+  s, d = plain(s), plain(d)
+  if s and d then return s, d end
 end
 
 -- Seconds left from a GetTime()-based start/duration. Long cooldowns can report a start in the future
@@ -182,7 +203,7 @@ local function scanTradeSkill()
   for id, info in pairs(SPELLS) do
     local recipe = TS.GetRecipeInfo(id)
     if recipe and recipe.learned then
-      local left = TS.GetRecipeCooldown(id)
+      local left = plain(TS.GetRecipeCooldown(id))
       if (left and left > 0) or info.always or char.cds["s" .. id] then
         setCooldown("s" .. id, recipe.name, recipe.icon, left)
       end
@@ -721,7 +742,7 @@ end
 handlers.TRADE_SKILL_CLOSE = function() tradeOpen = false end
 handlers.BAG_UPDATE_COOLDOWN = scanItemsSoon
 handlers.UNIT_SPELLCAST_SUCCEEDED = function(_, _, _, spellID)  -- event, unit, castGUID, spellID
-  if SPELLS[spellID] then
+  if spellID and not issecret(spellID) and SPELLS[spellID] then
     pendingCasts[spellID] = true
     flushCasts()
   end
