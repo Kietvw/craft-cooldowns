@@ -20,7 +20,7 @@ local MIN_CD = 3600         -- a cooldown's full duration must be at least this 
 local MAX_LEFT = 7 * 86400  -- no profession cooldown is longer; a reading beyond this is a bad timer
 
 local pairs, ipairs = pairs, ipairs
-local floor, max = math.floor, math.max
+local floor, ceil, max = math.floor, math.ceil, math.max
 local format, concat, sort = string.format, table.concat, table.sort
 local time, GetTime = time, GetTime
 local After, NewTimer, NewTicker = C_Timer.After, C_Timer.NewTimer, C_Timer.NewTicker
@@ -214,14 +214,16 @@ end
 local SI = C_SkillInfo
 local function scanProfessions()
   if not (char and SI and SI.GetNumSkillLines) or inCombat then return end
-  local profs, n, same = char.profs, 0, true
+  local profs, n, same, seen = char.profs, 0, true, {}
   for i = 1, SI.GetNumSkillLines() do
     local line = SI.GetSkillLineInfo(i)
     local name, isHeader, rank, maxRank
     if line then name, isHeader, rank, maxRank = line.name, line.isHeader, line.rank, line.maxRank end
     -- a collapsed header hides its skills from addons too; keep what was stored rather than lose it
     if line and isHeader and line.isCollapsed then return end
-    if name and not isHeader and PROFESSIONS[name] then
+    -- the skill list can name a profession twice; keep the first
+    if name and not isHeader and PROFESSIONS[name] and not seen[name] then
+      seen[name] = true
       n = n + 1
       local p = profs[n]
       if not p or p.name ~= name or p.rank ~= rank or p.max ~= maxRank then
@@ -345,8 +347,13 @@ local function sortedCooldowns(c)
 end
 
 local function profText(c)
-  local parts = {}
-  for i, p in ipairs(c.profs or {}) do parts[i] = p.name .. " " .. p.rank end
+  local parts, seen = {}, {}
+  for _, p in ipairs(c.profs or {}) do
+    if not seen[p.name] then  -- data saved before duplicates were skipped may still hold them
+      seen[p.name] = true
+      parts[#parts + 1] = p.name .. " " .. p.rank
+    end
+  end
   return concat(parts, ", ")
 end
 
@@ -495,7 +502,8 @@ local function rebuild()
     l.right:ClearAllPoints()
     l.right:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -y - 2)
     l.right:SetText("")
-    y = y + LINE_H
+    -- a long line wraps; move the next one below all of it
+    y = y + max(LINE_H, ceil(l.left:GetStringHeight()) + 4)
     return l
   end
 
