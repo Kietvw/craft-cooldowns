@@ -530,7 +530,7 @@ local function rebuild()
     if c ~= char then
       head.del.id, head.del.label = c.realm .. "|" .. c.name, name
       head.del:ClearAllPoints()
-      head.del:SetPoint("TOPRIGHT", content, "TOPRIGHT", 4, -top + 2)
+      head.del:SetPoint("TOPRIGHT", content, "TOPRIGHT", 0, -top + 2)
       head.del:Show()
     end
     local profs = profText(c)
@@ -585,14 +585,14 @@ local function createWindow()
 
   local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 12, -30)
-  scroll:SetPoint("BOTTOMRIGHT", -30, 34)
+  scroll:SetPoint("BOTTOMRIGHT", -36, 34)
 
   -- settings, one row
   makeCheck(frame, "sound", SETTINGS[1].short):SetPoint("BOTTOMLEFT", 10, 8)
   makeCheck(frame, "alert", SETTINGS[2].short):SetPoint("BOTTOMLEFT", 82, 8)
 
   frame.content = CreateFrame("Frame", nil, scroll)
-  frame.content:SetSize(WIDTH - 42, 1)
+  frame.content:SetSize(WIDTH - 48, 1)
   scroll:SetScrollChild(frame.content)
 
   -- the clock only runs while the window is open
