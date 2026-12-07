@@ -10,7 +10,7 @@ Copy this `CraftCooldowns` folder into your `Interface/AddOns` directory, so the
 
 Log in once on each character so the addon learns its professions and cooldowns. When a cooldown runs out, on any character, you get a chat message, a raid warning text and a sound. Cooldowns that ran out while you were offline are announced a few seconds after you log in. Reminders never interrupt a fight: one that comes due in combat is shown when combat ends.
 
-Click the minimap button (pocket watch) for a window with every character, their professions and the time left on each cooldown. Hover it for a short list, right-click it for the settings.
+Type `/ccd` for a window with every character, their professions and the time left on each cooldown. The window can also be opened from **Options > AddOns > CraftCooldowns**.
 
 ### Settings
 
@@ -18,9 +18,8 @@ Everything can be done with the mouse. The bottom of the window and **Options > 
 
 - **Sound**: play the raid warning sound when a cooldown is ready
 - **Warning text**: show the raid warning text when a cooldown is ready (the chat message always shows)
-- **Minimap button**: show or hide the minimap button. With it hidden, open the window from the **Open window** button in Options.
 
-Settings are the same on every character: the checkboxes, where the window is and where the minimap button sits. Change them on one character and every other character has them too.
+Settings are the same on every character: the checkboxes and where the window is. Change them on one character and every other character has them too.
 
 To remove a character you no longer play, click the **X** next to its name in the window and confirm.
 
@@ -41,13 +40,12 @@ The addon does nothing in combat. It stops listening to the game when combat sta
 
 ## Commands
 
-Not needed (everything above is in the window and Options), but available:
+`/ccd` opens the window; the rest is also in the window and Options:
 
 | Command | Effect |
 |---|---|
 | `/ccd` | Show or hide the window |
 | `/ccd options` | Open the settings |
-| `/ccd minimap` | Show or hide the minimap button |
 | `/ccd sound` | Turn the reminder sound on or off |
 | `/ccd alert` | Turn the raid warning text on or off |
 | `/ccd forget <name>` | Remove a character (not the one you are playing) |

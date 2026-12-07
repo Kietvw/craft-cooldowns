@@ -356,13 +356,11 @@ end
 local SETTINGS = {
   { key = "sound",   short = "Sound",          label = "Play a sound when a cooldown is ready" },
   { key = "alert",   short = "Warning text",   label = "Show raid warning text when a cooldown is ready" },
-  { key = "minimap", short = "Minimap button", label = "Show the minimap button" },
 }
 
 local checks = {}  -- every settings checkbox, kept in step with the saved setting
 
 local function getSetting(key)
-  if key == "minimap" then return not db.minimap.hide end
   return db[key] and true or false
 end
 
@@ -371,15 +369,7 @@ local function syncChecks()
 end
 
 local function setSetting(key, on)
-  if key == "minimap" then
-    db.minimap.hide = not on
-    local icon = LibStub and LibStub("LibDBIcon-1.0", true)
-    if icon then
-      if on then icon:Show(ADDON) else icon:Hide(ADDON) end
-    end
-  else
-    db[key] = on
-  end
+  db[key] = on
   syncChecks()
 end
 
@@ -579,7 +569,6 @@ local function createWindow()
   -- settings, one row
   makeCheck(frame, "sound", SETTINGS[1].short):SetPoint("BOTTOMLEFT", 10, 8)
   makeCheck(frame, "alert", SETTINGS[2].short):SetPoint("BOTTOMLEFT", 82, 8)
-  makeCheck(frame, "minimap", SETTINGS[3].short):SetPoint("BOTTOMLEFT", 190, 8)
 
   frame.content = CreateFrame("Frame", nil, scroll)
   frame.content:SetSize(WIDTH - 42, 1)
@@ -606,26 +595,7 @@ local function toggleWindow()
 end
 
 -- ---------------------------------------------------------------------------------------------
--- Minimap button
-
-local function tooltip(tt)
-  tt:AddLine("Craft Cooldowns")
-  local now, any = time(), false
-  for _, c in ipairs(sortedChars()) do
-    for _, cd in ipairs(sortedCooldowns(c)) do
-      any = true
-      tt:AddDoubleLine((cd.name or "?") .. " - " .. coloredName(c), formatLeft(cd.expires - now), 1, 1, 1, 1, 1, 1)
-    end
-  end
-  if not any then tt:AddLine("No cooldowns tracked yet.", 0.7, 0.7, 0.7) end
-  tt:AddLine(" ")
-  tt:AddLine("Left-click: show your characters", 0.5, 0.8, 1)
-  tt:AddLine("Right-click: settings", 0.5, 0.8, 1)
-end
-
--- ---------------------------------------------------------------------------------------------
--- Options > AddOns > CraftCooldowns: the same settings, plus a way back to the window when the minimap
--- button is hidden.
+-- Options > AddOns > CraftCooldowns: the same settings, plus a way to open the window.
 
 local optionsPanel, optionsCategory
 
@@ -647,7 +617,7 @@ local function setupOptions()
   local hint = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   hint:SetPoint("TOPLEFT", 20, y - 48)
   hint:SetJustifyH("LEFT")
-  hint:SetText("These settings, the window and the minimap button's position are the same on every character.\n"
+  hint:SetText("These settings and the window's position are the same on every character.\n"
     .. "Remove an old character with the X next to its name in the window.")
   panel:SetScript("OnShow", syncChecks)
 
@@ -670,22 +640,6 @@ local function openOptions()
   end
 end
 
-local function setupMinimap()
-  local ldb = LibStub and LibStub("LibDataBroker-1.1", true)
-  local icon = LibStub and LibStub("LibDBIcon-1.0", true)
-  if not (ldb and icon) then return end
-  local obj = ldb:NewDataObject(ADDON, {
-    type = "launcher",
-    text = "Craft Cooldowns",
-    icon = "Interface\\Icons\\INV_Misc_PocketWatch_01",
-    OnClick = function(_, button)
-      if button == "RightButton" then openOptions() else toggleWindow() end
-    end,
-    OnTooltipShow = tooltip,
-  })
-  icon:Register(ADDON, obj, db.minimap)
-end
-
 -- ---------------------------------------------------------------------------------------------
 -- Slash command
 
@@ -694,7 +648,7 @@ SlashCmdList.CRAFTCOOLDOWNS = function(msg)
   if not db then return end
   local cmd, arg = (msg or ""):match("^%s*(%S*)%s*(.-)%s*$")
   cmd = cmd:lower()
-  local toggles = { sound = "sound", alert = "raid warning text", minimap = "minimap button" }
+  local toggles = { sound = "sound", alert = "raid warning text" }
   if cmd == "" then
     toggleWindow()
   elseif toggles[cmd] then
@@ -711,7 +665,6 @@ SlashCmdList.CRAFTCOOLDOWNS = function(msg)
   else
     print_("/ccd - show the window")
     print_("/ccd options - open the settings")
-    print_("/ccd minimap - show or hide the minimap button")
     print_("/ccd sound - turn the reminder sound on or off")
     print_("/ccd alert - turn the raid warning text on or off")
     print_("/ccd forget <name> - remove a character")
@@ -812,7 +765,7 @@ events:SetScript("OnEvent", function(self, event, ...)
     db.chars = db.chars or {}
     migrate()
     db.version = DB_VERSION
-    db.minimap = db.minimap or {}
+    db.minimap = nil  -- left over from the minimap button
     if db.sound == nil then db.sound = true end
     if db.alert == nil then db.alert = true end
 
@@ -825,7 +778,6 @@ events:SetScript("OnEvent", function(self, event, ...)
     char.cds = char.cds or {}
     char.profs = char.profs or {}
 
-    setupMinimap()
     setupOptions()
     scanProfessions()
     inCombat = InCombatLockdown() and true or false
