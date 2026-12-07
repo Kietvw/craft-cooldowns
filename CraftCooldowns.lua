@@ -253,6 +253,19 @@ end, 1)
 -- ---------------------------------------------------------------------------------------------
 -- Reminders
 
+-- On Forever names carry a surname. UnitName gives the name complete ("Ana Smith") or split
+-- ("Ana", "Smith"); join a split one with the client's separator, so two characters sharing a first
+-- name keep their own entries.
+local function playerName()
+  local name, surname = UnitName("player")
+  if type(surname) == "string" and surname ~= "" then
+    local c = Constants and Constants.CharacterNameSeparatorConsts
+    local sep = c and type(c.CHARACTERNAME_SURNAME_SEPARATOR) == "string" and c.CHARACTERNAME_SURNAME_SEPARATOR or " "
+    name = name .. sep .. surname
+  end
+  return name
+end
+
 local nameCache = setmetatable({}, { __mode = "k" })  -- character table -> class-coloured name
 local function coloredName(c)
   local s = nameCache[c]
@@ -667,7 +680,8 @@ SlashCmdList.CRAFTCOOLDOWNS = function(msg)
   elseif cmd == "forget" and arg ~= "" then
     local removed, lower = 0, arg:lower()
     for id, c in pairs(db.chars) do
-      if (c.name:lower() == lower or id:lower() == lower) and forgetChar(id) then removed = removed + 1 end
+      local cname = c.name:lower()
+      if (cname == lower or cname:match("^(%S+)") == lower or id:lower() == lower) and forgetChar(id) then removed = removed + 1 end
     end
     print_(removed > 0 and ("forgot " .. arg) or ("no other character named " .. arg))
   else
@@ -777,8 +791,13 @@ events:SetScript("OnEvent", function(self, event, ...)
     if db.sound == nil then db.sound = true end
     if db.alert == nil then db.alert = true end
 
-    local name, realm = UnitName("player"), GetRealmName()
+    local name, realm = playerName(), GetRealmName()
     local id = realm .. "|" .. name
+    -- characters were once saved under their first name alone; move that entry to the full name
+    local first = name:match("^(%S+) ")
+    if first and not db.chars[id] and db.chars[realm .. "|" .. first] then
+      db.chars[id], db.chars[realm .. "|" .. first] = db.chars[realm .. "|" .. first], nil
+    end
     db.chars[id] = db.chars[id] or {}
     char = db.chars[id]
     char.name, char.realm = name, realm
